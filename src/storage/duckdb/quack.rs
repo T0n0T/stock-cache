@@ -19,7 +19,12 @@ pub struct QuackServer {
 }
 
 impl QuackServer {
-    pub fn start_read_only(database: &str, bind: &str, auth_token: &str) -> Result<Self> {
+    pub fn start_read_only(
+        database: &str,
+        bind: &str,
+        auth_token: &str,
+        http: bool,
+    ) -> Result<Self> {
         ensure!(!auth_token.is_empty(), "Quack auth token must not be empty");
         let environment = Environment::new().context("create DuckDB environment")?;
         let instance = Instance::new(&environment).context("create DuckDB instance")?;
@@ -44,9 +49,10 @@ impl QuackServer {
             .connection
             .query(
                 format!(
-                    "CALL quack_serve({}, token = {}, allow_other_hostname = true)",
+                    "CALL quack_serve({}, token = {}, allow_other_hostname = true{})",
                     sql_string_literal(&server.uri),
-                    sql_string_literal(auth_token)
+                    sql_string_literal(auth_token),
+                    if http { ", disable_ssl = true" } else { "" }
                 ),
                 Parameters::None,
             )

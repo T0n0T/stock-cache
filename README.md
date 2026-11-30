@@ -106,7 +106,7 @@ SELECT count(*) FROM market.main.calc_daily_indicators;
 DETACH market;
 ```
 
-Quack 在 localhost 上使用 HTTP，在绑定网络接口时使用 HTTPS 并自动生成证书。远程客户端使用当前启动 JSON 中的 `ssl_fingerprint`；连接默认的本地 HTTP 服务时可省略 `SSL_FINGERPRINT`。在客户端中请将通配符监听地址替换为服务端可访问的主机名。Quack 以流式方式返回 SQL 查询结果，并不会复制 `.duckdb` 文件。Ctrl-C 或 SIGTERM 会停止服务并释放数据库锁。在运行本地写入前请先停止服务，更新完成后再重新启动。systemd 或 Docker 等进程管理器可以直接托管该命令；无需额外的启动脚本或 DuckDB 可执行文件。
+Quack 在 localhost 上使用 HTTP，在绑定网络接口时默认使用 HTTPS 并自动生成证书。远程客户端使用当前启动 JSON 中的 `ssl_fingerprint`；连接默认的本地 HTTP 服务时可省略 `SSL_FINGERPRINT`。网络监听可显式加 `--http` 使用 HTTP，客户端需设置 `DISABLE_SSL true`；token 和查询数据会明文传输。在客户端中请将通配符监听地址替换为服务端可访问的主机名。Quack 以流式方式返回 SQL 查询结果，并不会复制 `.duckdb` 文件。Ctrl-C 或 SIGTERM 会停止服务并释放数据库锁。在运行本地写入前请先停止服务，更新完成后再重新启动。systemd 或 Docker 等进程管理器可以直接托管该命令；无需额外的启动脚本或 DuckDB 可执行文件。
 
 ## 写入策略
 

@@ -17,7 +17,7 @@ GROUP BY source_dataset;
 DETACH market;
 ```
 
-网络监听默认使用 HTTPS，`ssl_fingerprint` 从本次服务启动 JSON 获取；连接默认本机 HTTP 入口时省略 `SSL_FINGERPRINT`，仍需提供 token。监听 `0.0.0.0` 时，客户端将示例中的 `server-host` 替换为服务端实际可达主机名或 IP。挂载后也可先执行 `USE market`，直接使用本文后续 SQL 中的表名。目标数据库以只读方式挂载，Quack 传输查询结果；服务运行时本地写入会因文件锁失败，更新缓存前先用 Ctrl-C/SIGTERM 停止服务，写入完成后重新启动。
+网络监听默认使用 HTTPS，`ssl_fingerprint` 从本次服务启动 JSON 获取；连接默认本机 HTTP 入口时省略 `SSL_FINGERPRINT`，仍需提供 token。服务端加 `--http` 可启用 HTTP，客户端的 ATTACH 选项需加 `DISABLE_SSL true` 并省略指纹；token 和查询数据会明文传输。监听 `0.0.0.0` 时，客户端将示例中的 `server-host` 替换为服务端实际可达主机名或 IP。挂载后也可先执行 `USE market`，直接使用本文后续 SQL 中的表名。目标数据库以只读方式挂载，Quack 传输查询结果；服务运行时本地写入会因文件锁失败，更新缓存前先用 Ctrl-C/SIGTERM 停止服务，写入完成后重新启动。
 
 ## 表选择
 

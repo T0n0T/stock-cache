@@ -140,8 +140,8 @@ import/fetch/calc 子命令。
 
 数据库默认 `runtime/stock-cache.duckdb`，优先级为 `--database`、`DUCKDB_PATH`、默认值。文件必须已存在，失败时不创建目录或空数据库。默认绑定 `127.0.0.1:9494`；`--bind` 覆盖 `QUACK_BIND`。`--auth-token` 覆盖 `QUACK_AUTH_TOKEN`，所有监听地址都要求非空 token，避免原生服务自动生成凭证却无法交付给调用方。统一支持 `.env` 和全局 `--env-file`，进程环境优先于文件。
 
-服务在独立 DuckDB Instance 中以 `read_only=true` 挂载目标文件为默认数据库，再执行 `CALL quack_serve('quack:host:port', token = '...', allow_other_hostname = true)`；允许用户显式选择的网络监听地址。传输遵循 DuckDB 原生默认值：localhost 使用 HTTP，网络监听使用 HTTPS 和自动生成的证书。读取 `quack_serve` 返回的 URL，以及 `quack_server_list().info` 中的 `ssl_fingerprint`，供客户端固定证书。服务启动成功且退出信号处理器已就绪后，输出包含地址、URL、数据库、只读标志、认证状态、TLS 标志和证书指纹的 JSON，启动 JSON 不输出 token。
+服务在独立 DuckDB Instance 中以 `read_only=true` 挂载目标文件为默认数据库，再执行 `CALL quack_serve('quack:host:port', token = '...', allow_other_hostname = true)`；允许用户显式选择的网络监听地址。默认传输遵循 DuckDB 原生行为：localhost 使用 HTTP，网络监听使用 HTTPS 和自动生成的证书；显式指定 `--http` 时以 `disable_ssl = true` 启用 HTTP。HTTP 会明文传输 token 和查询数据，应仅用于可信网络。读取 `quack_serve` 返回的 URL，以及 `quack_server_list().info` 中的 `ssl_fingerprint`，供客户端固定证书。服务启动成功且退出信号处理器已就绪后，输出包含地址、URL、数据库、只读标志、认证状态、TLS 标志和证书指纹的 JSON，启动 JSON 不输出 token。
 
 Ctrl-C/SIGINT 或 SIGTERM 触发 `CALL quack_stop(...)`，成功后进程正常退出；服务对象销毁时也会尝试停止监听。服务持有数据库读锁，独立进程的本地写入会失败。更新顺序为停止服务、执行 `write` 或 `erase`、再启动服务；需要持续在线且同时更新时，应另行设计同进程写入或快照发布机制。
 
-客户端使用支持 Quack 的 DuckDB 执行 `ATTACH 'quack:server-host:9494' AS market (TOKEN '...', SSL_FINGERPRINT '...')`，通过 `market.main.<table>` 查询。证书指纹以本次启动输出为准；连接默认本机 HTTP 入口时省略 `SSL_FINGERPRINT`，保留 token。集成测试复用 `duckdb-neo` 的原生客户端，覆盖真实网络查询、网络监听的 TLS 与证书固定、缺失/错误 token、包含单引号的 token、远程写入拒绝、配置文件、SIGINT/SIGTERM 退出和退出后恢复本地写入，无需增加客户端 crate。systemd/Docker 等只负责守护该前台命令。
+客户端使用支持 Quack 的 DuckDB 执行 `ATTACH 'quack:server-host:9494' AS market (TOKEN '...', SSL_FINGERPRINT '...')`，通过 `market.main.<table>` 查询。证书指纹以本次启动输出为准；连接默认本机 HTTP 入口时省略 `SSL_FINGERPRINT`，保留 token；连接显式启用 `--http` 的网络入口时使用 `DISABLE_SSL true`，并省略 `SSL_FINGERPRINT`。集成测试复用 `duckdb-neo` 的原生客户端，覆盖真实网络查询、网络监听的 TLS 与证书固定、缺失/错误 token、包含单引号的 token、远程写入拒绝、配置文件、SIGINT/SIGTERM 退出和退出后恢复本地写入，无需增加客户端 crate。systemd/Docker 等只负责守护该前台命令。

@@ -213,6 +213,46 @@ mod lifecycle {
     }
 
     #[test]
+    fn network_bind_can_serve_http_without_a_fingerprint() {
+        let directory = tempdir().unwrap();
+        cli(directory.path())
+            .args(["init", "--database", "cache.duckdb"])
+            .assert()
+            .success();
+        let listener = TcpListener::bind("0.0.0.0:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        drop(listener);
+        let mut command = ProcessCommand::cargo_bin("stock-cache").unwrap();
+        command
+            .current_dir(directory.path())
+            .env_remove("DUCKDB_PATH")
+            .env_remove("QUACK_BIND")
+            .env_remove("QUACK_AUTH_TOKEN")
+            .args([
+                "serve",
+                "--database",
+                "cache.duckdb",
+                "--bind",
+                &format!("0.0.0.0:{port}"),
+                "--auth-token",
+                "integration'token",
+                "--http",
+            ]);
+        let (mut server, ready) = ServerProcess::start(&mut command);
+        assert_eq!(ready["tls"], false);
+        assert_eq!(ready["url"], format!("http://0.0.0.0:{port}"));
+        assert!(ready["ssl_fingerprint"].is_null());
+        duckdb::with_connection(":memory:", |connection| {
+            connection.execute(format!("ATTACH 'quack:127.0.0.1:{port}' AS cache (TOKEN 'integration''token', DISABLE_SSL true)"), Parameters::None)?;
+            let mut result = connection.query("SELECT count(*) FROM cache.main.cache_trade_calendar", Parameters::None)?;
+            let chunk = result.next_chunk()?.unwrap();
+            assert_eq!(chunk.get_vector_at::<i64>(0)?.reader()?.get(0)?, Some(&0));
+            Ok(())
+        }).unwrap();
+        assert!(server.stop("-TERM").success());
+    }
+
+    #[test]
     fn network_bind_uses_tls_and_supplies_a_working_certificate_fingerprint() {
         let directory = tempdir().unwrap();
         cli(directory.path())

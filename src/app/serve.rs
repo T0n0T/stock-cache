@@ -11,6 +11,7 @@ pub(crate) struct Options {
     pub(crate) database: Option<PathBuf>,
     pub(crate) bind: String,
     pub(crate) auth_token: Option<String>,
+    pub(crate) http: bool,
 }
 
 pub(crate) fn run(options: Options) -> Result<()> {
@@ -36,8 +37,9 @@ pub(crate) fn run(options: Options) -> Result<()> {
         .context("create signal runtime")?;
     runtime.block_on(async {
         let shutdown = wait_for_shutdown()?;
-        let mut server = duckdb::QuackServer::start_read_only(&database, &bind, auth_token)
-            .context("start DuckDB Quack server")?;
+        let mut server =
+            duckdb::QuackServer::start_read_only(&database, &bind, auth_token, options.http)
+                .context("start DuckDB Quack server")?;
         println!(
             "{}",
             json!({

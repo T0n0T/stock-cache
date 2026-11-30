@@ -16,6 +16,9 @@ pub(crate) struct Args {
     /// Required nonempty Quack token (QUACK_AUTH_TOKEN).
     #[arg(long, value_name = "TOKEN")]
     pub(crate) auth_token: Option<String>,
+    /// Serve unencrypted HTTP (token and query data are sent in clear text).
+    #[arg(long)]
+    pub(crate) http: bool,
 }
 
 pub(crate) fn run(args: Args) -> Result<()> {
@@ -28,5 +31,6 @@ pub(crate) fn run(args: Args) -> Result<()> {
         auth_token: args
             .auth_token
             .or_else(|| std::env::var("QUACK_AUTH_TOKEN").ok()),
+        http: args.http,
     })
 }
